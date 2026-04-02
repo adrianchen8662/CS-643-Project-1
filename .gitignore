@@ -1,0 +1,23 @@
+# AWS credentials
+.aws/credentials
+.aws/config
+
+# SSH private keys
+*.pem
+*.ppk
+
+# Maven build output
+target/
+dependency-reduced-pom.xml
+
+# Python virtual environment
+.venv/
+
+# Application output
+output.txt
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+*.iml
