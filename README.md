@@ -1,12 +1,14 @@
 # CS 643 Project 1 — AWS Image Recognition Pipeline
 
+## AI Assistance
+Claude Code was used to aid in the initialization of the project structure and for debugging. AI usage was minimized, as my day job doesn't allow for the usage of AI tools due to security issues and I feel that it's important to maintain an ability to code and debug myself. Overall, Claude Code was very useful in helping me nagivate the AWS web interface and helping me solve an issue where output would double up intself, where the output had to be filtered. However, Claude Code still referenced outdated information, such as recommending me to use t2.micro instances or recommending me AMI's that no longer exist. In general, I think I will keep AI as a good tool in my repertoire, but will do my best to not succumb to "vibe coding".  
+
 ## Architecture
 
 - **Instance A** (`CarRecognition`): reads images 1–10 from S3, detects cars via Rekognition, sends image indexes to SQS
 - **Instance B** (`TextRecognition`): polls SQS, runs text detection on each image, writes results to `output.txt`
 - Both instances run in parallel. Instance A sends `-1` to SQS when done.
 
----
 
 ## Step 1 — Start Your Learner Lab Session
 
@@ -20,8 +22,6 @@
    ```
    You will need these on each EC2 instance later.
 
----
-
 ## Step 2 — Create an SQS Queue
 
 1. In the AWS Console, go to **SQS** → **Create queue**
@@ -30,16 +30,14 @@
 4. Leave all other settings as default → **Create Queue**
 5. Copy the **Queue URL** (looks like `https://sqs.us-east-1.amazonaws.com/123456789/car-index-queue`) — you'll need it when running the apps.
 
----
-
 ## Step 3 — Launch Two EC2 Instances
 
-Do this twice (once for Instance A, once for Instance B):
+Do this twice (once for CarRecognition, once for TextRecognition):
 
 1. Go to **EC2** → **Launch Instance**
-2. Name: `InstanceA` (or `InstanceB` for the second)
-3. AMI: **Amazon Linux 2** (free tier eligible)
-4. Instance type: `t2.micro`
+2. Name: `CarRecognition` (or `TextRecognition` for the second)
+3. AMI: **Amazon Linux 2023** (free tier eligible)
+4. Instance type: `t3.micro`
 5. Key pair: select **vockey** (already exists in your account)
 6. Security Group — create a new one with these inbound rules only:
 
@@ -52,8 +50,6 @@ Do this twice (once for Instance A, once for Instance B):
 7. Click **Launch Instance**
 
 Repeat for the second instance.
-
----
 
 ## Step 4 — Build the JAR Files (on your local machine)
 
@@ -71,8 +67,6 @@ mvn clean package -q
 # Output: target/TextRecognition-1.0-SNAPSHOT.jar
 ```
 
----
-
 ## Step 5 — Copy JARs to EC2 Instances
 
 Replace `<IP_A>` and `<IP_B>` with your instances' public IPs (found in the EC2 dashboard).
@@ -86,8 +80,6 @@ scp -i labsuser.pem CarRecognition/target/CarRecognition-1.0-SNAPSHOT.jar \
 scp -i labsuser.pem TextRecognition/target/TextRecognition-1.0-SNAPSHOT.jar \
     ec2-user@<IP_B>:~/TextRecognition.jar
 ```
-
----
 
 ## Step 6 — Configure AWS Credentials on Each Instance
 
@@ -114,18 +106,12 @@ EOF
 
 Repeat for Instance B (`ssh -i labsuser.pem ec2-user@<IP_B>`).
 
-> **Note:** These credentials expire when your Learner Lab session ends. Redo this step each new session.
-
----
-
 ## Step 7 — Install Java on Each Instance
 
 ```bash
 sudo yum install -y java-11-amazon-corretto
 java -version   # should print 11.x
 ```
-
----
 
 ## Step 8 — Run the Pipeline
 
@@ -143,8 +129,6 @@ java -jar CarRecognition.jar "https://sqs.us-east-1.amazonaws.com/ACCOUNT_ID/car
 
 Replace the queue URL with the one you copied in Step 2.
 
----
-
 ## Step 9 — View Results
 
 When Instance B finishes, view the output:
@@ -159,22 +143,3 @@ Each line will show an image index and the text found in it:
 2.jpg: STOP | NO PARKING
 5.jpg: SPEED LIMIT 35
 ```
-
----
-
-## Step 10 — Cleanup
-
-**Terminate your instances when done** to avoid consuming your Learner Lab credits.
-
-1. EC2 → Instances → select both → **Instance State** → **Terminate**
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `Unable to load credentials` | Re-paste `~/.aws/credentials` — they expire each session |
-| `SQS: Access Denied` | Check credentials include `aws_session_token` |
-| `Connection refused` on SCP/SSH | Check Security Group source is set to **My IP** (your IP may have changed) |
-| Instance B exits immediately | Make sure you start B before A, or check the queue URL is correct |
